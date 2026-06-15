@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Task Manager</title>
+</head>
+<body>
+
+<h2>Task Manager</h2>
+
+<input id="taskInput" placeholder="Enter task">
+<button onclick="addTask()">Add</button>
+
+<button onclick="loadTasks()">Load Tasks</button>
+
+<ul id="taskList"></ul>
+
+<script>
+let token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZhMmQxZDRmYjY3MTk5NzI1YTJlZjIwMiIsImlhdCI6MTc4MTM0MTU4N30.NR3ku4yMmKKiFpvqhwWli5umAPq0eEz5d-1M-YQiGzQ"; 
+
+async function addTask(){
+  const title = document.getElementById("taskInput").value;
+
+  if(!title.trim()){
+    alert("Please enter a task");
+    return;
+  }
+  await fetch("http://localhost:5000/api/tasks", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "auth-token": token
+    },
+    body: JSON.stringify({ title })
+  });
+
+  loadTasks();
+}
+
+async function loadTasks(){
+  const res = await fetch("http://localhost:5000/api/tasks", {
+    headers: { "auth-token": token }
+  });
+
+  const data = await res.json();
+
+ document.getElementById("taskList").innerHTML =
+  data.map(t => `
+  <li style="margin:10px 0;">
+    ${t.completed ? "✔️" : "❌"} ${t.title}
+    <button onclick="toggleTask('${t._id}', ${t.completed})">
+      ${t.completed ? "Undo" : "Done"}
+    </button>
+    <button onclick="deleteTask('${t._id}')">Delete</button>
+  </li>
+`).join("");
+}
+async function toggleTask(id, completed){
+  await fetch(`http://localhost:5000/api/tasks/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "auth-token": token
+    },
+    body: JSON.stringify({ completed: !completed })
+  });
+
+  loadTasks();
+}
+
+</script>
+
+</body>
+</html>
